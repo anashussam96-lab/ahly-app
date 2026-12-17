@@ -59,7 +59,28 @@
   ],
   "youtubeHandle": "@alahly",
   "rss": [],
-  "facebookRss": [],
+  "facebookRss": [
+    {
+      "name": "ماجيكانو",
+      "url": "https://fetchrss.com/feed/1xeKYX964Fus1xeKY28uj0Y8.rss"
+    },
+    {
+      "name": "الأهلي - فيسبوك",
+      "url": "https://fetchrss.com/feed/1xeKYX964Fus1xeKbv2gf5iM.rss"
+    },
+    {
+      "name": "صالات الأهلي",
+      "url": "https://fetchrss.com/feed/1xeKYX964Fus1xeKdB5LRFuM.rss"
+    },
+    {
+      "name": "HateZlu",
+      "url": "https://fetchrss.com/feed/1xeKYX964Fus1xeKeB08WDkg.rss"
+    },
+    {
+      "name": "الأهلي اليوم",
+      "url": "https://fetchrss.com/feed/1xeKYX964Fus1xeKfECQ2Ch8.rss"
+    }
+  ],
   "socialPages": [
     {
       "name": "صفحة الأهلي الرسمية",

@@ -195,8 +195,9 @@ function parseFeed(xml, feed) {
       (decode(tag(b, 'description')).match(/<img[^>]+src="([^"]+)"/i) || [])[1] || '';
     const desc = feed.kind === 'google' ? '' : strip(tag(b, 'description') || tag(b, 'media:description') || tag(b, 'summary')).slice(0, 240);
     if (!title || !link) continue;
+    const content = feed.platform === 'facebook' ? decode(tag(b, 'description')).replace(/<(script|style|iframe)[\s\S]*?<\/\1>/gi, '').slice(0, 20000) : '';
     const d = date ? new Date(date) : null;
-    items.push({ title, link, date: d && !isNaN(d) ? d.toISOString() : null, source, img, desc, platform: feed.platform || 'web' });
+    items.push({ title, link, date: d && !isNaN(d) ? d.toISOString() : null, source, img, desc, platform: feed.platform || 'web', ...(content ? { content } : {}) });
   }
   return items;
 }
@@ -230,8 +231,8 @@ async function news() {
     }
     const results = [await officialNews().catch(() => [])];
     results.push(...await Promise.all(feeds.map(async f => {
-      try { return parseFeed(await get(f.url, 'text'), f).map(i => ({ ...i, platform: f.platform || i.platform })); }
-      catch { return []; }
+      try { const r = parseFeed(await get(f.url, 'text'), f).map(i => ({ ...i, platform: f.platform || i.platform })); console.log(`feed ${f.name}: ${r.length}`); return r; }
+      catch (e) { console.log(`feed ${f.name}: failed ${e.message}`); return []; }
     })));
     const kw = (SOURCES.mustMatch || []).map(s => s.toLowerCase());
     const seen = new Set();
