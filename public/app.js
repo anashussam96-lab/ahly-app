@@ -184,7 +184,7 @@ function renderMatches() {
 // ---------- الأخبار ----------
 const PLAT = { all: 'الكل', official: 'الموقع الرسمي', web: 'المواقع', youtube: 'يوتيوب', facebook: 'فيسبوك' };
 function newsHTML(n) {
-  return `<a class="nitem" href="${esc(n.link)}" target="_blank" rel="noopener">
+  return `<a class="nitem" href="#article-${esc(n.id)}">
     <div><h4>${esc(n.title)}</h4>${n.desc ? `<p>${esc(n.desc)}</p>` : ''}
     <div class="src"><span class="tag ${esc(n.platform)}">${esc(PLAT[n.platform] || n.platform)}</span>${esc(n.source)} · ${esc(ago(n.date))}</div></div>
     ${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
@@ -205,6 +205,42 @@ function renderNews() {
   const ICON = { facebook: '#1877f2', x: '#000', instagram: '#d62976', youtube: '#e62117', web: '#C8102E' };
   $('#pageList').innerHTML = (NEWS.pages || []).map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener"><span class="tag" style="background:${ICON[p.platform] || '#555'}">${esc(p.platform)}</span>${esc(p.name)}</a>`).join('');
 }
+
+// ---------- صفحة الخبر ----------
+const OK_TAGS = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'A', 'IMG']);
+function clean(html) {
+  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+  const walk = el => {
+    for (const ch of [...el.children]) {
+      walk(ch);
+      if (!OK_TAGS.has(ch.tagName)) { ch.replaceWith(...ch.childNodes); continue; }
+      const href = ch.getAttribute('href'), src = ch.getAttribute('src');
+      for (const a of [...ch.attributes]) ch.removeAttribute(a.name);
+      if (ch.tagName === 'A' && /^https?:/.test(href || '')) { ch.setAttribute('href', href); ch.setAttribute('target', '_blank'); ch.setAttribute('rel', 'noopener'); }
+      if (ch.tagName === 'IMG') { if (/^https:/.test(src || '')) { ch.setAttribute('src', src); ch.setAttribute('loading', 'lazy'); } else ch.remove(); }
+    }
+  };
+  const root = doc.body.firstElementChild;
+  walk(root);
+  return root.innerHTML.replace(/(<p>\s*(<br>)?\s*<\/p>\s*)+/g, '');
+}
+function ytId(u) { const m = String(u).match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+function renderArticle(id) {
+  const n = NEWS.items.find(x => x.id === id);
+  const box = $('#artBody');
+  if (!n) { box.innerHTML = NEWS.items.length ? '<div class="empty">الخبر ده مش موجود دلوقتي.</div>' : '<div class="skeleton tall"></div>'; return; }
+  const yt = n.platform === 'youtube' && ytId(n.link);
+  let body = '';
+  if (yt) body = `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(n.title)}"></iframe></div>${n.desc ? `<div class="body"><p>${esc(n.desc)}</p></div>` : ''}`;
+  else if (n.content) body = `${n.img ? `<img class="cover" src="${esc(n.img)}" alt="" referrerpolicy="no-referrer">` : ''}<div class="body">${clean(n.content)}</div>`;
+  else body = `${n.img ? `<img class="cover" src="${esc(n.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${n.desc ? `<div class="body"><p>${esc(n.desc)}</p></div>` : ''}
+    <div class="note">${esc(n.source)} مش بيسمح بعرض الخبر كامل جوه تطبيقات تانية، فلازم يتفتح على موقعهم.</div>`;
+  box.innerHTML = `<h1>${esc(n.title)}</h1>
+    <div class="src"><span class="tag ${esc(n.platform)}">${esc(PLAT[n.platform] || n.platform)}</span>${esc(n.source)} · ${esc(ago(n.date))}</div>
+    ${body}
+    <a class="open" href="${esc(n.link)}" target="_blank" rel="noopener">${n.content || yt ? 'افتح الخبر على الموقع' : 'اقرا الخبر كامل على ' + esc(n.source.split(' · ')[0])}</a>`;
+}
+$('#backBtn').addEventListener('click', () => { if (history.length > 1 && route.inApp) history.back(); else location.hash = '#news'; });
 
 // ---------- الفريق ----------
 const GROUPS = [['حراس المرمى', /حارس/], ['الدفاع', /مدافع|ظهير/], ['الوسط', /وسط/], ['الهجوم', /مهاجم|جناح/]];
@@ -329,20 +365,23 @@ async function refreshLive() {
   }));
 }
 async function loadNews() {
-  try { NEWS = await api('news'); renderNews(); }
+  try { NEWS = await api('news'); renderNews(); const h = location.hash.slice(1); if (h.startsWith('article-')) renderArticle(h.slice(8)); }
   catch { $('#homeNews').innerHTML = '<div class="empty">الأخبار مش متاحة دلوقتي.</div>'; }
   setTimeout(loadNews, 5 * 60e3);
 }
 
 // ---------- التنقل ----------
 function route() {
-  const v = ['home', 'matches', 'news', 'team', 'pages'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const h = location.hash.slice(1);
+  const art = h.startsWith('article-') ? h.slice(8) : '';
+  const v = art ? 'article' : ['home', 'matches', 'news', 'team', 'pages'].includes(h) ? h : 'home';
+  if (art) renderArticle(art);
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== v);
-  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === v));
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === (v === 'article' ? 'news' : v)));
   window.scrollTo(0, 0);
   requestAnimationFrame(() => window.scrollTo(0, 0));
 }
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => { route.inApp = true; route(); });
 
 document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) return showMatch(o.dataset.open);

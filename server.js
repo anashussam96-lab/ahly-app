@@ -118,6 +118,7 @@ async function officialNews() {
     date: n.published_at ? cairoISO(...String(n.published_at).split(' ')) : null,
     source: 'الموقع الرسمي للأهلي' + (n.category?.title ? ' · ' + n.category.title : ''),
     img: n.image || '', desc: String(n.intro || '').replace(/\u200f/g, '').slice(0, 240), platform: 'official',
+    content: String(n.content || '').replace(/<(script|style|iframe)[\s\S]*?<\/\1>/gi, '').slice(0, 20000),
   }));
 }
 
@@ -212,6 +213,12 @@ function googleNewsUrl(q, lang = 'ar') {
   return `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&${p}`;
 }
 
+function idOf(s) {
+  let h = 5381;
+  for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
+  return h.toString(36);
+}
+
 async function news() {
   return cached('news', 5 * 60_000, async () => {
     const feeds = [];
@@ -234,6 +241,7 @@ async function news() {
       if (seen.has(k)) continue;
       if (it.platform === 'web' && kw.length && !kw.some(w => (it.title + ' ' + it.desc).toLowerCase().includes(w))) continue;
       seen.add(k);
+      it.id = idOf(it.link);
       out.push(it);
       if (out.length >= 150) break;
     }
