@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOC = 'ar-EG-u-nu-latn';
 const img = u => u ? esc(u) : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-const logo = t => t.id === TEAM ? 'logo-sm.png' : img(t.logo);
+const logo = t => t.id === TEAM ? 'logo-sm.png?v=5' : img(t.logo);
 const E = self.AhlyESPN;
 
 const AR = {
@@ -317,7 +317,7 @@ function checkGoals() {
     toast(msg);
     try { navigator.vibrate?.([200, 100, 200]); } catch {}
     if (notify && 'Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('نسر الأهلي', { body: msg, icon: 'logo-sm.png', tag: 'goal-' + m.id }); } catch {}
+      try { new Notification('نسر الأهلي', { body: msg, icon: 'logo-sm.png?v=5', tag: 'goal-' + m.id }); } catch {}
     }
   }
 }

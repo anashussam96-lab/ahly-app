@@ -38,7 +38,7 @@ button{font:inherit;cursor:pointer}
 .hero::after{content:"";position:absolute;inset:auto -10% -60% auto;width:520px;height:520px;background:url(logo.png) center/contain no-repeat;opacity:.08;pointer-events:none}
 .board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;text-align:center;padding:10px 0 4px;position:relative;z-index:1}
 .board .tm{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:clamp(15px,2.4vw,20px)}
-.board .tm img{width:clamp(64px,12vw,104px);height:clamp(64px,12vw,104px);object-fit:contain;background:#fff;border-radius:50%;padding:8px}
+.board .tm img{width:clamp(96px,20vw,150px);height:clamp(96px,20vw,150px);object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 .board .mid{display:flex;flex-direction:column;align-items:center;gap:4px}
 .score{font:900 clamp(48px,11vw,96px)/1 Cairo,sans-serif;display:flex;gap:.25em;direction:rtl}
 .kick{font:900 clamp(30px,6vw,52px)/1 Cairo,sans-serif}
@@ -66,7 +66,7 @@ button{font:inherit;cursor:pointer}
 .mrow .when b{display:block;color:var(--ink);font-size:15px}
 .mrow .vs{display:flex;flex-direction:column;gap:4px}
 .mrow .t{display:flex;align-items:center;gap:8px;font-weight:600}
-.mrow .t img{width:24px;height:24px;object-fit:contain}
+.mrow .t img{width:30px;height:30px;object-fit:contain}
 .mrow .t.ahly{font-weight:800}
 .mrow .t span:last-child{margin-inline-start:auto;font-weight:800;direction:ltr}
 .mrow .comp{font-size:12px;color:var(--mut)}
@@ -143,7 +143,7 @@ dialog::backdrop{background:rgba(20,0,4,.6)}
 
 .match-list.big,#matches .chips{max-width:820px}
 
-.brand img{width:auto;height:52px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.brand img{width:auto;height:58px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 .tag.official{background:var(--gold);color:#3a0a12}
 .pos{margin:22px 0 10px;font-size:18px;color:var(--red);font-weight:800}
 .squad{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,170px),1fr));gap:12px}
