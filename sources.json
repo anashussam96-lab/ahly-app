@@ -1,0 +1,32 @@
+{
+  "espnTeamId": "10207",
+  "extraLeagues": ["egy.1", "egy.cup", "egy.super_cup", "caf.champions", "caf.confed", "fifa.cwc"],
+
+  "mustMatch": ["الأهلي", "الاهلي", "al ahly", "al-ahly", "alahly"],
+
+  "googleNews": [
+    { "name": "أخبار الأهلي", "q": "النادي الأهلي", "lang": "ar" },
+    { "name": "الأهلي المصري", "q": "الأهلي المصري when:7d", "lang": "ar" },
+    { "name": "يلا كورة", "q": "الأهلي site:yallakora.com", "lang": "ar" },
+    { "name": "في الجول", "q": "الأهلي site:filgoal.com", "lang": "ar" },
+    { "name": "كووورة", "q": "الأهلي site:kooora.com", "lang": "ar" },
+    { "name": "اليوم السابع", "q": "الأهلي site:youm7.com", "lang": "ar" },
+    { "name": "مصراوي", "q": "الأهلي site:masrawy.com", "lang": "ar" },
+    { "name": "الموقع الرسمي", "q": "site:alahlyegypt.com", "lang": "ar" },
+    { "name": "Al Ahly (English)", "q": "\"Al Ahly\" football", "lang": "en" }
+  ],
+
+  "youtubeHandle": "@alahly",
+
+  "rss": [],
+
+  "facebookRss": [],
+
+  "socialPages": [
+    { "name": "صفحة الأهلي الرسمية", "platform": "facebook", "url": "https://www.facebook.com/AlAhly" },
+    { "name": "الأهلي على X", "platform": "x", "url": "https://x.com/AlAhly" },
+    { "name": "الأهلي على إنستجرام", "platform": "instagram", "url": "https://www.instagram.com/alahlyegypt/" },
+    { "name": "قناة الأهلي على يوتيوب", "platform": "youtube", "url": "https://www.youtube.com/@alahly" },
+    { "name": "الموقع الرسمي", "platform": "web", "url": "https://www.alahlyegypt.com/" }
+  ]
+}

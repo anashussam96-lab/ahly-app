@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نسر الأهلي</title>
+<meta name="description" content="كل أخبار الأهلي ومواعيد مبارياته ونتائجه المباشرة في مكان واحد">
+<meta name="theme-color" content="#C8102E">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/eagle.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#home" aria-label="الرئيسية">
+      <img src="/eagle.svg" alt="" width="44" height="44">
+      <span><b>نسر الأهلي</b><small>نادي القرن</small></span>
+    </a>
+    <button id="notifBtn" class="ghost" type="button">تنبيهات الأهداف</button>
+  </div>
+</header>
+
+<main>
+  <section id="home" class="view">
+    <div class="hero">
+      <div class="wrap" id="heroBox">
+        <div class="skeleton tall"></div>
+      </div>
+    </div>
+    <div class="wrap grid2">
+      <div>
+        <h2>آخر الأخبار <a href="#news" class="more">كل الأخبار</a></h2>
+        <div id="homeNews" class="news-list"><div class="skeleton"></div><div class="skeleton"></div></div>
+      </div>
+      <div>
+        <h2>المباريات الجاية <a href="#matches" class="more">الجدول كامل</a></h2>
+        <div id="homeNext" class="match-list"><div class="skeleton"></div></div>
+        <h2>آخر النتائج</h2>
+        <div id="form" class="form-strip"></div>
+        <div id="homeLast" class="match-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="matches" class="view" hidden>
+    <div class="wrap">
+      <h1>مباريات الأهلي</h1>
+      <div class="seg" role="tablist">
+        <button type="button" data-seg="next" class="on" role="tab">القادمة</button>
+        <button type="button" data-seg="past" role="tab">النتائج</button>
+      </div>
+      <div id="compFilter" class="chips"></div>
+      <div id="matchList" class="match-list big"></div>
+    </div>
+  </section>
+
+  <section id="news" class="view" hidden>
+    <div class="wrap">
+      <h1>أخبار الأهلي من كل مكان</h1>
+      <div class="tools">
+        <input id="q" type="search" placeholder="دوّر في الأخبار… (مثلاً: صفقة، إمام عاشور)" aria-label="بحث في الأخبار">
+      </div>
+      <div id="srcFilter" class="chips"></div>
+      <div id="newsList" class="news-list cards"></div>
+      <p id="newsUpdated" class="muted small"></p>
+    </div>
+  </section>
+
+  <section id="pages" class="view" hidden>
+    <div class="wrap">
+      <h1>صفحات الأهلي الرسمية</h1>
+      <div id="pageList" class="pages"></div>
+      <div class="box">
+        <h3>عايز بوستات صفحات الفيسبوك تظهر في الأخبار؟</h3>
+        <p>فيسبوك مش بيسمح لأي تطبيق يقرا بوستات الصفحات من غير تصريح خاص منه. الحل السهل: اعمل رابط RSS للصفحة من موقع زي rss.app أو fetchrss.com، وحطه في ملف <code>sources.json</code> تحت <code>facebookRss</code>، وبعدها بوستات الصفحة هتظهر في الأخبار تلقائياً بعلامة فيسبوك.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="الأقسام">
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>الرئيسية</a>
+  <a href="#matches" data-tab="matches"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/></svg>المباريات</a>
+  <a href="#news" data-tab="news"><svg viewBox="0 0 24 24"><path d="M4 4h13v16H6a2 2 0 0 1-2-2zm13 4h3v10a2 2 0 0 1-2 2h-1zM7 7v3h7V7zm0 5v2h7v-2zm0 4v2h7v-2z"/></svg>الأخبار</a>
+  <a href="#pages" data-tab="pages"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>الصفحات</a>
+</nav>
+
+<dialog id="sheet">
+  <div class="sheet-head">
+    <button type="button" id="closeSheet" class="ghost" aria-label="إغلاق">✕</button>
+  </div>
+  <div id="sheetBody"></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<p class="foot muted small">تطبيق مشجعين غير رسمي. المباريات والنتائج من ESPN، والأخبار من Google News ويوتيوب والمواقع الرياضية.</p>
+
+<script src="/app.js"></script>
+</body>
+</html>

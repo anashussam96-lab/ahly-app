@@ -1,0 +1,9 @@
+{
+  "name": "ahly-eagle",
+  "version": "1.0.0",
+  "description": "تطبيق مشجعين: أخبار الأهلي ومواعيد ونتائج مبارياته مباشرة",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "demo": "MOCK=1 node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
