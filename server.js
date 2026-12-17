@@ -30,17 +30,95 @@ async function cached(key, ttlMs, fn) {
   }
 }
 
-async function get(url, type = 'json') {
+async function get(url, type = 'json', headers = {}) {
   if (MOCK) return mockGet(url, type);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8' }, signal: ctrl.signal });
+    const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8', ...headers }, signal: ctrl.signal });
     if (!r.ok) throw new Error(`${r.status} ${url}`);
     return type === 'json' ? r.json() : r.text();
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ---------- موقع الأهلي الرسمي ----------
+const OFFICIAL = 'https://board.alahlyegypt.com/api';
+const OFFICIAL_SITE = 'https://www.alahlyegypt.com';
+const offGet = p => get(OFFICIAL + p, 'json', { 'X-localization': 'ar', Accept: 'application/json' });
+const COMP_AR = { 'الدوري العام': 'الدوري المصري', 'الدوري الممتاز': 'الدوري المصري', 'كأس الكونفدرالية': 'الكونفدرالية الأفريقية' };
+
+// الموقع بيكتب المواعيد بتوقيت القاهرة
+function cairoISO(d, t = '00:00:00') {
+  const guess = new Date(`${d}T${t.slice(0, 8)}Z`);
+  if (isNaN(guess)) return null;
+  const o = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(guess).map(x => [x.type, x.value]));
+  const off = Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute) - guess.getTime();
+  return new Date(guess.getTime() - off).toISOString();
+}
+
+function officialMatch(m) {
+  const [hs, as] = String(m.score || '').split('-').map(x => x.trim());
+  const played = hs !== undefined && hs !== '' && as !== undefined && as !== '';
+  const team = (name, logo, home, score) => ({ id: name.trim() === 'الأهلي' ? TEAM_ID : 'o:' + name.trim(), name: name.trim(), logo, home, score: played ? score : null, winner: false });
+  const date = cairoISO(m.date, m.time || '00:00:00');
+  return {
+    id: 'o' + (m.date || '').replace(/-/g, '') + (m.time || '').slice(0, 2),
+    date, timeValid: !!m.time, league: '', leagueAr: COMP_AR[m.competition] || m.competition || '',
+    leg: '', venue: '', state: played ? 'post' : 'pre', statusName: played ? 'STATUS_FULL_TIME' : '', clock: '',
+    teams: [team(m.home_team, m.home_logo, true, hs), team(m.away_team, m.away_logo, false, as)], link: '', source: 'official',
+  };
+}
+
+async function officialMatches() {
+  const flat = d => Object.values(d?.matches || {}).flatMap(byMonth => Object.values(byMonth || {}).flat());
+  const [sch, res] = await Promise.all([offGet('/results/matches-schedule').catch(() => ({})), offGet('/results/seasons').catch(() => ({}))]);
+  return [...flat(res), ...flat(sch)].map(officialMatch).filter(m => m.date);
+}
+
+// بيانات صفحات Next.js مخزنة جوه self.__next_f.push(...)
+function nextPayload(html) {
+  let out = '';
+  for (const m of html.matchAll(/self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g)) {
+    try { out += JSON.parse('"' + m[1] + '"'); } catch {}
+  }
+  return out;
+}
+function jsonArrayAfter(text, key) {
+  const i = text.indexOf(`"${key}":[`);
+  if (i < 0) return [];
+  let depth = 0, inStr = false, esc = false, start = text.indexOf('[', i);
+  for (let j = start; j < text.length; j++) {
+    const c = text[j];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '[' || c === '{') depth++;
+    else if (c === ']' || c === '}') { depth--; if (depth === 0) { try { return JSON.parse(text.slice(start, j + 1)); } catch { return []; } } }
+  }
+  return [];
+}
+
+async function team() {
+  return cached('team', 30 * 60_000, async () => {
+    const html = await get(`${OFFICIAL_SITE}/ar/football/first-team`, 'text');
+    const pay = nextPayload(html);
+    const players = jsonArrayAfter(pay, 'players').map(p => ({ id: p.id, slug: p.slug, name: String(p.name || '').replace(/\s+/g, ' ').trim(), position: p.position || '', image: p.image || '' }));
+    const trophies = jsonArrayAfter(pay, 'trophies').map(t => ({ title: t.title, count: t.count, image: t.image || '' }));
+    if (!players.length) throw new Error('no players');
+    return { updated: new Date().toISOString(), players, trophies };
+  });
+}
+
+async function officialNews() {
+  const d = await offGet(`/news/search?q=${encodeURIComponent('الأهلي')}&page=1&limit=40`);
+  return (d.news || []).map(n => ({
+    title: n.title, link: `${OFFICIAL_SITE}/ar/news/article/${encodeURIComponent(n.slug)}`,
+    date: n.published_at ? cairoISO(...String(n.published_at).split(' ')) : null,
+    source: 'الموقع الرسمي للأهلي' + (n.category?.title ? ' · ' + n.category.title : ''),
+    img: n.image || '', desc: String(n.intro || '').replace(/\u200f/g, '').slice(0, 240), platform: 'official',
+  }));
 }
 
 // ---------- المباريات ----------
@@ -59,9 +137,27 @@ async function matches() {
     for (const s of ['all', ...(SOURCES.extraLeagues || [])]) for (const f of [false, true]) jobs.push(teamSchedule(s, f).catch(() => []));
     const byId = new Map();
     for (const e of (await Promise.all(jobs)).flat()) if (!byId.has(String(e.id))) byId.set(String(e.id), normEvent(e));
-    const list = [...byId.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const espn = [...byId.values()];
+    // دمج مع الموقع الرسمي: الأسماء والشعارات العربي ومباريات الدوري والكأس
+    const official = await officialMatches().catch(() => []);
+    const used = new Set();
+    for (const o of official) {
+      // نفس البطولة وأقرب تاريخ (ESPN أحياناً بيكتب مواعيد مبدئية)
+      const e = espn.filter(x => !used.has(x) && x.leagueAr === o.leagueAr && Math.abs(new Date(x.date) - new Date(o.date)) < 5 * 86400e3)
+        .sort((x, y) => Math.abs(new Date(x.date) - new Date(o.date)) - Math.abs(new Date(y.date) - new Date(o.date)))[0];
+      if (!e) continue;
+      used.add(e);
+      if (e.state === 'pre') { e.date = o.date; e.timeValid = o.timeValid; }
+      for (const ot of o.teams) {
+        const et = e.teams.find(t => t.home === ot.home);
+        if (et) { et.name = ot.name; if (ot.logo) et.logo = ot.logo; if (e.state === 'pre' && ot.score != null) et.score = ot.score; }
+      }
+      if (e.state === 'pre' && o.state === 'post') e.state = 'post';
+      o.merged = true;
+    }
+    const list = [...espn, ...official.filter(o => !o.merged)].sort((a, b) => new Date(a.date) - new Date(b.date));
     const now = Date.now();
-    const hot = list.filter(m => m.state === 'in' || (m.state === 'pre' && Math.abs(new Date(m.date) - now) < 3 * 3600e3));
+    const hot = list.filter(m => m.league && (m.state === 'in' || (m.state === 'pre' && Math.abs(new Date(m.date) - now) < 3 * 3600e3)));
     await Promise.all(hot.map(async m => {
       try {
         const s = await summary(m.league, m.id);
@@ -125,10 +221,11 @@ async function news() {
     if (SOURCES.youtubeHandle) {
       try { feeds.push({ name: 'قناة الأهلي - يوتيوب', kind: 'rss', platform: 'youtube', url: await youtubeFeedUrl(SOURCES.youtubeHandle) }); } catch {}
     }
-    const results = await Promise.all(feeds.map(async f => {
+    const results = [await officialNews().catch(() => [])];
+    results.push(...await Promise.all(feeds.map(async f => {
       try { return parseFeed(await get(f.url, 'text'), f).map(i => ({ ...i, platform: f.platform || i.platform })); }
       catch { return []; }
-    }));
+    })));
     const kw = (SOURCES.mustMatch || []).map(s => s.toLowerCase());
     const seen = new Set();
     const out = [];
@@ -166,6 +263,7 @@ async function build() {
     try { details[m.id] = await summary(m.league, m.id); } catch {}
   }
   const n = await news();
+  try { fs.writeFileSync(path.join(out, 'team.json'), JSON.stringify(await team())); } catch (e) { console.log('team failed', e.message); }
   fs.writeFileSync(path.join(out, 'matches.json'), JSON.stringify({ teamId: TEAM_ID, updated: new Date().toISOString(), matches: ms, details }));
   fs.writeFileSync(path.join(out, 'news.json'), JSON.stringify(n));
   console.log(`matches: ${ms.length}, news: ${n.items.length}, details: ${Object.keys(details).length}`);
@@ -185,6 +283,7 @@ function serve() {
     try {
       if (u.pathname === '/api/matches') return send(res, 200, { teamId: TEAM_ID, updated: new Date().toISOString(), matches: await matches() });
       if (u.pathname === '/api/news') return send(res, 200, await news());
+      if (u.pathname === '/api/team') return send(res, 200, await team());
       const m = u.pathname.match(/^\/api\/match\/([a-z0-9._]+)\/(\d+)$/);
       if (m) return send(res, 200, await cached(`m:${m[1]}:${m[2]}`, 20_000, () => summary(m[1], m[2])));
       let file = path.normalize(path.join(PUBLIC, u.pathname === '/' ? 'index.html' : u.pathname));

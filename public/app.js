@@ -2,7 +2,8 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOC = 'ar-EG-u-nu-latn';
-const img = u => u ? esc(u) : 'eagle.svg';
+const img = u => u ? esc(u) : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const logo = t => t.id === TEAM ? 'logo-sm.png' : img(t.logo);
 const E = self.AhlyESPN;
 
 const AR = {
@@ -20,7 +21,7 @@ const AR = {
 };
 const tn = t => AR[t?.name] || t?.name || '';
 
-let TEAM = '10207', MATCHES = [], NEWS = { items: [], pages: [] }, DETAILS = {}, MODE = null;
+let TEAM = '10207', MATCHES = [], NEWS = { items: [], pages: [] }, DETAILS = {}, MODE = null, TEAMDATA = null;
 let seg = 'next', comp = 'all', src = 'all', q = '';
 let openMatch = null, lastScores = {};
 let notify = false;
@@ -60,6 +61,7 @@ async function api(name) {
 }
 // تفاصيل ماتش: من السيرفر، أو من ESPN مباشرة، أو من آخر نسخة محفوظة
 async function matchDetail(m) {
+  if (!m.league) throw new Error('official only');
   if (MODE === 'server') return getJSON(`api/match/${encodeURIComponent(m.league)}/${encodeURIComponent(m.id)}`);
   try { return E.parseSummary(await getJSON(`${E.ESPN}/${m.league}/summary?event=${m.id}`), m.id, m.league); }
   catch { if (DETAILS[m.id]) return DETAILS[m.id]; throw new Error('no detail'); }
@@ -88,6 +90,8 @@ function statusAr(m) {
     if (/PEN/.test(m.statusName)) return 'بعد ركلات الترجيح';
     return 'انتهت';
   }
+  const t = Date.now() - new Date(m.date);
+  if (t > 0 && t < 130 * 60e3) return 'جارية الآن';
   return m.timeValid ? fmtTime(m.date) : 'الموعد لسه';
 }
 
@@ -109,9 +113,9 @@ function boardHTML(m, big) {
       ? `<span class="pill live"><i></i>${esc(statusAr(m))}</span>`
       : `<span class="pill">${esc(statusAr(m))}</span>`}`;
   return `<div class="board">
-    <div class="tm"><img src="${img(h.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(tn(h))}</div>
+    <div class="tm"><img src="${logo(h)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(tn(h))}</div>
     <div class="mid">${mid}</div>
-    <div class="tm"><img src="${img(a.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(tn(a))}</div>
+    <div class="tm"><img src="${logo(a)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(tn(a))}</div>
   </div>
   <div class="meta"><span>${esc(m.leagueAr)}</span>${m.leg ? `<span>${m.leg === '1st Leg' ? 'الذهاب' : m.leg === '2nd Leg' ? 'العودة' : esc(m.leg)}</span>` : ''}${m.venue ? `<span>${esc(m.venue)}</span>` : ''}</div>`;
 }
@@ -142,7 +146,7 @@ function rowHTML(m) {
   const badge = m.state === 'in' ? `<span class="res live">${esc(statusAr(m))}</span>`
     : r ? `<span class="res ${r}" title="${r === 'w' ? 'فوز' : r === 'd' ? 'تعادل' : 'خسارة'}">${RES_AR[r]}</span>`
     : `<span class="res time">${esc(statusAr(m))}</span>`;
-  const team = t => `<div class="t ${t.id === TEAM ? 'ahly' : ''}"><img src="${img(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(tn(t))}</span>${m.state !== 'pre' ? `<span>${esc(t.score ?? '')}</span>` : ''}</div>`;
+  const team = t => `<div class="t ${t.id === TEAM ? 'ahly' : ''}"><img src="${logo(t)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(tn(t))}</span>${m.state !== 'pre' ? `<span>${esc(t.score ?? '')}</span>` : ''}</div>`;
   return `<button type="button" class="mrow" data-open="${esc(m.id)}">
     <div class="when"><b>${esc(fmtDay(m.date))}</b>${m.state === 'pre' && m.timeValid ? esc(fmtTime(m.date)) : ''}</div>
     <div class="vs">${m.teams.map(team).join('')}<div class="comp">${esc(m.leagueAr)}</div></div>
@@ -178,7 +182,7 @@ function renderMatches() {
 }
 
 // ---------- الأخبار ----------
-const PLAT = { all: 'الكل', web: 'المواقع', youtube: 'يوتيوب', facebook: 'فيسبوك' };
+const PLAT = { all: 'الكل', official: 'الموقع الرسمي', web: 'المواقع', youtube: 'يوتيوب', facebook: 'فيسبوك' };
 function newsHTML(n) {
   return `<a class="nitem" href="${esc(n.link)}" target="_blank" rel="noopener">
     <div><h4>${esc(n.title)}</h4>${n.desc ? `<p>${esc(n.desc)}</p>` : ''}
@@ -187,8 +191,8 @@ function newsHTML(n) {
   </a>`;
 }
 function renderNews() {
-  const plats = ['all', ...new Set(NEWS.items.map(n => n.platform))];
-  const srcs = [...new Set(NEWS.items.filter(n => n.platform === 'web').map(n => n.source))].slice(0, 12);
+  const plats = ['all', ...['official', 'web', 'youtube', 'facebook'].filter(p => NEWS.items.some(n => n.platform === p))];
+  const srcs = [...new Set(NEWS.items.filter(n => n.platform === 'web').map(n => n.source))].slice(0, 10);
   $('#srcFilter').innerHTML = [...plats.map(p => [p, PLAT[p] || p]), ...srcs.map(s => ['s:' + s, s])]
     .map(([v, l]) => `<button type="button" data-src="${esc(v)}" class="${src === v ? 'on' : ''}">${esc(l)}</button>`).join('');
   let list = NEWS.items;
@@ -200,6 +204,27 @@ function renderNews() {
   $('#newsUpdated').textContent = NEWS.updated ? `آخر تحديث: ${ago(NEWS.updated)}` : '';
   const ICON = { facebook: '#1877f2', x: '#000', instagram: '#d62976', youtube: '#e62117', web: '#C8102E' };
   $('#pageList').innerHTML = (NEWS.pages || []).map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener"><span class="tag" style="background:${ICON[p.platform] || '#555'}">${esc(p.platform)}</span>${esc(p.name)}</a>`).join('');
+}
+
+// ---------- الفريق ----------
+const GROUPS = [['حراس المرمى', /حارس/], ['الدفاع', /مدافع|ظهير/], ['الوسط', /وسط/], ['الهجوم', /مهاجم|جناح/]];
+function renderTeam() {
+  if (!TEAMDATA) return;
+  const ps = TEAMDATA.players || [];
+  const used = new Set();
+  let html = '';
+  for (const [title, re] of [...GROUPS, ['لاعبين آخرين', /./]]) {
+    const list = ps.filter(p => !used.has(p) && re.test(p.position));
+    list.forEach(p => used.add(p));
+    if (!list.length) continue;
+    html += `<div class="pos">${title} <span class="muted small">(${list.length})</span></div><div class="squad">${list.map(p => `<div class="pl"><img src="${img(p.image)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer"><b>${esc(p.name)}</b><span>${esc(p.position)}</span></div>`).join('')}</div>`;
+  }
+  $('#squad').innerHTML = html || '<div class="empty">قائمة اللعيبة مش متاحة دلوقتي.</div>';
+  $('#trophies').innerHTML = (TEAMDATA.trophies || []).slice().sort((a, b) => b.count - a.count).map(t => `<div class="tr"><img src="${img(t.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"><b>${esc(t.count)}</b><span>${esc(t.title)}</span></div>`).join('');
+}
+async function loadTeam() {
+  try { TEAMDATA = await api('team'); renderTeam(); }
+  catch { $('#squad').innerHTML = '<div class="empty">قائمة اللعيبة مش متاحة دلوقتي.</div>'; }
 }
 
 // ---------- تفاصيل الماتش ----------
@@ -222,7 +247,7 @@ async function showMatch(id, quiet) {
   }
   let d;
   try { d = await matchDetail(m); }
-  catch { if (!quiet) $('#sheetBody .sec').innerHTML = `<div class="empty">التفاصيل مش متاحة دلوقتي. ${m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">افتح على ESPN</a>` : ''}</div>`; return; }
+  catch { if (!quiet) $('#sheetBody .sec').innerHTML = `<div class="empty">${m.league ? 'التفاصيل مش متاحة دلوقتي.' : 'تفاصيل الماتش ده (الأهداف والتشكيل) مش متاحة، النتيجة بتتحدث من موقع الأهلي الرسمي.'} ${m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">افتح على ESPN</a>` : `<a href="https://www.alahlyegypt.com/ar/football/results" target="_blank" rel="noopener">صفحة النتائج في الموقع الرسمي</a>`}</div>`; return; }
   if (openMatch !== id) return;
   const mm = { ...m, ...d, teams: d.teams || m.teams };
   const [h, a] = mm.teams;
@@ -256,7 +281,7 @@ function checkGoals() {
     toast(msg);
     try { navigator.vibrate?.([200, 100, 200]); } catch {}
     if (notify && 'Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('نسر الأهلي', { body: msg, icon: 'eagle.svg', tag: 'goal-' + m.id }); } catch {}
+      try { new Notification('نسر الأهلي', { body: msg, icon: 'logo-sm.png', tag: 'goal-' + m.id }); } catch {}
     }
   }
 }
@@ -311,7 +336,7 @@ async function loadNews() {
 
 // ---------- التنقل ----------
 function route() {
-  const v = ['home', 'matches', 'news', 'pages'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const v = ['home', 'matches', 'news', 'team', 'pages'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== v);
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === v));
   window.scrollTo(0, 0);
@@ -334,5 +359,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-paintNotif(); route(); loadMatches(); loadNews();
+paintNotif(); route(); loadMatches(); loadNews(); loadTeam();
 }

@@ -1,6 +1,6 @@
 // كاش بسيط: الواجهة تشتغل حتى لو النت قاطع، والبيانات دايماً من الشبكة الأول
-const C = 'ahly-v2';
-const SHELL = ['./', 'style.css', 'app.js', 'espn.js', 'eagle.svg', 'manifest.webmanifest'];
+const C = 'ahly-v3';
+const SHELL = ['./', 'style.css', 'app.js', 'espn.js', 'logo.png', 'logo-sm.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -7,7 +7,7 @@
 <meta name="description" content="كل أخبار الأهلي ومواعيد مبارياته ونتائجه المباشرة في مكان واحد">
 <meta name="theme-color" content="#C8102E">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="eagle.svg" type="image/svg+xml">
+<link rel="icon" href="logo-sm.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,7 +21,7 @@
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="#home" aria-label="الرئيسية">
-      <img src="eagle.svg" alt="" width="44" height="44">
+      <img src="logo-sm.png" alt="" width="34" height="56">
       <span><b>نسر الأهلي</b><small>نادي القرن</small></span>
     </a>
     <button id="notifBtn" class="ghost" type="button">تنبيهات الأهداف</button>
@@ -74,6 +74,16 @@
     </div>
   </section>
 
+  <section id="team" class="view" hidden>
+    <div class="wrap">
+      <h1>الفريق الأول</h1>
+      <div id="squad"><div class="skeleton tall"></div></div>
+      <h2>بطولات النادي</h2>
+      <div id="trophies" class="trophies"></div>
+      <p class="muted small">اللعيبة والبطولات من <a href="https://www.alahlyegypt.com/ar/football/first-team" target="_blank" rel="noopener">موقع الأهلي الرسمي</a>.</p>
+    </div>
+  </section>
+
   <section id="pages" class="view" hidden>
     <div class="wrap">
       <h1>صفحات الأهلي الرسمية</h1>
@@ -90,6 +100,7 @@
   <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>الرئيسية</a>
   <a href="#matches" data-tab="matches"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/></svg>المباريات</a>
   <a href="#news" data-tab="news"><svg viewBox="0 0 24 24"><path d="M4 4h13v16H6a2 2 0 0 1-2-2zm13 4h3v10a2 2 0 0 1-2 2h-1zM7 7v3h7V7zm0 5v2h7v-2zm0 4v2h7v-2z"/></svg>الأخبار</a>
+  <a href="#team" data-tab="team"><svg viewBox="0 0 24 24"><path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.7 0-8 1.3-8 4v3h8v-3c0-1.1.4-2.1 1.2-3A11 11 0 0 0 8 13zm8 0c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4z"/></svg>الفريق</a>
   <a href="#pages" data-tab="pages"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>الصفحات</a>
 </nav>
 
@@ -102,7 +113,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<p class="foot muted small">تطبيق مشجعين غير رسمي. المباريات والنتائج من ESPN، والأخبار من Google News ويوتيوب والمواقع الرياضية.</p>
+<p class="foot muted small">تطبيق مشجعين غير رسمي. المباريات والنتائج واللعيبة من موقع الأهلي الرسمي وESPN، والأخبار من الموقع الرسمي وGoogle News ويوتيوب والمواقع الرياضية.</p>
 
 <script src="espn.js"></script>
 <script src="app.js"></script>
