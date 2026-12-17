@@ -5,7 +5,7 @@
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#8E0B20",
   "theme_color": "#C8102E",
   "icons": [
@@ -27,9 +27,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "display_override": [
-    "fullscreen",
-    "standalone"
   ]
 }

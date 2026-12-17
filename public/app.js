@@ -324,7 +324,7 @@ function checkGoals() {
 function paintNotif() {
   const b = $('#notifBtn');
   b.classList.toggle('on', notify);
-  b.textContent = notify ? 'التنبيهات شغالة' : 'تنبيهات الأهداف';
+  b.title = notify ? 'التنبيهات شغالة' : 'تنبيهات الأهداف';
 }
 $('#notifBtn').addEventListener('click', async () => {
   if (!notify && 'Notification' in window && Notification.permission !== 'granted') {
@@ -399,15 +399,21 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 // الشريط العلوي والسفلي يختفوا مع السكرول لتحت ويرجعوا مع السكرول لفوق
 {
   let lastY = scrollY, acc = 0;
+  // شريط الساعة بياخد لون الهيدر، ولما الهيدر يختفي بياخد لون الصفحة فيبان شفاف
+  const meta = document.getElementById('themeColor');
+  const setBars = show => {
+    document.body.classList.toggle('hide-bars', !show);
+    meta.content = show ? '#C8102E' : getComputedStyle(document.body).backgroundColor;
+  };
   addEventListener('scroll', () => {
     const y = scrollY, d = y - lastY;
     lastY = y;
-    if (y < 80) { document.body.classList.remove('hide-bars'); acc = 0; return; }
+    if (y < 80) { setBars(true); acc = 0; return; }
     acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;
-    if (acc > 24) document.body.classList.add('hide-bars');
-    else if (acc < -24) document.body.classList.remove('hide-bars');
+    if (acc > 24) setBars(false);
+    else if (acc < -24) setBars(true);
   }, { passive: true });
-  addEventListener('hashchange', () => document.body.classList.remove('hide-bars'));
+  addEventListener('hashchange', () => setBars(true));
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
