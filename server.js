@@ -237,14 +237,16 @@ async function news() {
     const kw = (SOURCES.mustMatch || []).map(s => s.toLowerCase());
     const seen = new Set();
     const out = [];
+    let webCount = 0;
     for (const it of results.flat().sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))) {
       const k = it.title.replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 60);
       if (seen.has(k)) continue;
       if (it.platform === 'web' && kw.length && !kw.some(w => (it.title + ' ' + it.desc).toLowerCase().includes(w))) continue;
       seen.add(k);
       it.id = idOf(it.link);
+      if (it.platform === 'web' && webCount >= 150) continue;
+      if (it.platform === 'web') webCount++;
       out.push(it);
-      if (out.length >= 150) break;
     }
     return { updated: new Date().toISOString(), items: out, pages: SOURCES.socialPages || [] };
   });
