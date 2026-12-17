@@ -2,7 +2,8 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOC = 'ar-EG-u-nu-latn';
-const img = u => u ? `/img?u=${encodeURIComponent(u)}` : '/eagle.svg';
+const img = u => u ? esc(u) : 'eagle.svg';
+const E = self.AhlyESPN;
 
 const AR = {
   'Al Ahly': 'الأهلي', 'Zamalek': 'الزمالك', 'Pyramids FC': 'بيراميدز', 'Pyramids': 'بيراميدز', 'Al Masry': 'المصري',
@@ -19,7 +20,7 @@ const AR = {
 };
 const tn = t => AR[t?.name] || t?.name || '';
 
-let TEAM = '10207', MATCHES = [], NEWS = { items: [], pages: [] };
+let TEAM = '10207', MATCHES = [], NEWS = { items: [], pages: [] }, DETAILS = {}, MODE = null;
 let seg = 'next', comp = 'all', src = 'all', q = '';
 let openMatch = null, lastScores = {};
 let notify = false;
@@ -42,10 +43,26 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 4500);
 }
-async function api(p) {
+async function getJSON(p) {
   const r = await fetch(p, { cache: 'no-store' });
-  if (!r.ok) throw new Error(r.status);
+  if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error(r.status);
   return r.json();
+}
+// بيشتغل مع السيرفر (api/...) أو كموقع ثابت على GitHub Pages (data/*.json)
+async function api(name) {
+  if (MODE !== 'static') {
+    try { const d = await getJSON(`api/${name}`); MODE = 'server'; return d; }
+    catch (e) { if (MODE === 'server') throw e; }
+  }
+  const d = await getJSON(`data/${name}.json?t=${Date.now()}`);
+  MODE = 'static';
+  return d;
+}
+// تفاصيل ماتش: من السيرفر، أو من ESPN مباشرة، أو من آخر نسخة محفوظة
+async function matchDetail(m) {
+  if (MODE === 'server') return getJSON(`api/match/${encodeURIComponent(m.league)}/${encodeURIComponent(m.id)}`);
+  try { return E.parseSummary(await getJSON(`${E.ESPN}/${m.league}/summary?event=${m.id}`), m.id, m.league); }
+  catch { if (DETAILS[m.id]) return DETAILS[m.id]; throw new Error('no detail'); }
 }
 const ahly = m => m.teams.find(t => t.id === TEAM);
 const opp = m => m.teams.find(t => t.id !== TEAM);
@@ -92,9 +109,9 @@ function boardHTML(m, big) {
       ? `<span class="pill live"><i></i>${esc(statusAr(m))}</span>`
       : `<span class="pill">${esc(statusAr(m))}</span>`}`;
   return `<div class="board">
-    <div class="tm"><img src="${img(h.logo)}" alt="" loading="lazy">${esc(tn(h))}</div>
+    <div class="tm"><img src="${img(h.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(tn(h))}</div>
     <div class="mid">${mid}</div>
-    <div class="tm"><img src="${img(a.logo)}" alt="" loading="lazy">${esc(tn(a))}</div>
+    <div class="tm"><img src="${img(a.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(tn(a))}</div>
   </div>
   <div class="meta"><span>${esc(m.leagueAr)}</span>${m.leg ? `<span>${m.leg === '1st Leg' ? 'الذهاب' : m.leg === '2nd Leg' ? 'العودة' : esc(m.leg)}</span>` : ''}${m.venue ? `<span>${esc(m.venue)}</span>` : ''}</div>`;
 }
@@ -125,7 +142,7 @@ function rowHTML(m) {
   const badge = m.state === 'in' ? `<span class="res live">${esc(statusAr(m))}</span>`
     : r ? `<span class="res ${r}" title="${r === 'w' ? 'فوز' : r === 'd' ? 'تعادل' : 'خسارة'}">${RES_AR[r]}</span>`
     : `<span class="res time">${esc(statusAr(m))}</span>`;
-  const team = t => `<div class="t ${t.id === TEAM ? 'ahly' : ''}"><img src="${img(t.logo)}" alt="" loading="lazy"><span>${esc(tn(t))}</span>${m.state !== 'pre' ? `<span>${esc(t.score ?? '')}</span>` : ''}</div>`;
+  const team = t => `<div class="t ${t.id === TEAM ? 'ahly' : ''}"><img src="${img(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(tn(t))}</span>${m.state !== 'pre' ? `<span>${esc(t.score ?? '')}</span>` : ''}</div>`;
   return `<button type="button" class="mrow" data-open="${esc(m.id)}">
     <div class="when"><b>${esc(fmtDay(m.date))}</b>${m.state === 'pre' && m.timeValid ? esc(fmtTime(m.date)) : ''}</div>
     <div class="vs">${m.teams.map(team).join('')}<div class="comp">${esc(m.leagueAr)}</div></div>
@@ -166,7 +183,7 @@ function newsHTML(n) {
   return `<a class="nitem" href="${esc(n.link)}" target="_blank" rel="noopener">
     <div><h4>${esc(n.title)}</h4>${n.desc ? `<p>${esc(n.desc)}</p>` : ''}
     <div class="src"><span class="tag ${esc(n.platform)}">${esc(PLAT[n.platform] || n.platform)}</span>${esc(n.source)} · ${esc(ago(n.date))}</div></div>
-    ${n.img ? `<img src="${n.img.includes('ytimg') ? img(n.img) : esc(n.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    ${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
   </a>`;
 }
 function renderNews() {
@@ -204,7 +221,7 @@ async function showMatch(id, quiet) {
     if (!dlg.open) dlg.showModal();
   }
   let d;
-  try { d = await api(`/api/match/${encodeURIComponent(m.league)}/${encodeURIComponent(id)}`); }
+  try { d = await matchDetail(m); }
   catch { if (!quiet) $('#sheetBody .sec').innerHTML = `<div class="empty">التفاصيل مش متاحة دلوقتي. ${m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">افتح على ESPN</a>` : ''}</div>`; return; }
   if (openMatch !== id) return;
   const mm = { ...m, ...d, teams: d.teams || m.teams };
@@ -239,7 +256,7 @@ function checkGoals() {
     toast(msg);
     try { navigator.vibrate?.([200, 100, 200]); } catch {}
     if (notify && 'Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('نسر الأهلي', { body: msg, icon: '/eagle.svg', tag: 'goal-' + m.id }); } catch {}
+      try { new Notification('نسر الأهلي', { body: msg, icon: 'eagle.svg', tag: 'goal-' + m.id }); } catch {}
     }
   }
 }
@@ -261,8 +278,9 @@ $('#notifBtn').addEventListener('click', async () => {
 // ---------- تحميل البيانات ----------
 async function loadMatches() {
   try {
-    const d = await api('/api/matches');
-    TEAM = d.teamId; MATCHES = d.matches;
+    const d = await api('matches');
+    TEAM = d.teamId; MATCHES = d.matches; DETAILS = d.details || {};
+    if (MODE === 'static') await refreshLive();
     checkGoals(); renderHero(); renderHome(); renderMatches();
     if (openMatch && $('#sheet').open) showMatch(openMatch, true);
   } catch {
@@ -273,8 +291,20 @@ async function loadMatches() {
   clearTimeout(loadMatches.h);
   loadMatches.h = setTimeout(loadMatches, live ? 20e3 : soon ? 60e3 : 5 * 60e3);
 }
+// على GitHub Pages: النتيجة المباشرة بتتجاب من ESPN على طول من الموبايل
+async function refreshLive() {
+  const now = Date.now();
+  const hot = MATCHES.filter(m => m.state === 'in' || (m.state === 'pre' && new Date(m.date) - now < 15 * 60e3 && now - new Date(m.date) < 4 * 3600e3));
+  await Promise.all(hot.map(async m => {
+    try {
+      const s = E.parseSummary(await getJSON(`${E.ESPN}/${m.league}/summary?event=${m.id}`), m.id, m.league);
+      Object.assign(m, { state: s.state, statusName: s.statusName, clock: s.clock });
+      for (const t of s.teams || []) { const mt = m.teams.find(x => x.id === t.id); if (mt) mt.score = t.score; }
+    } catch {}
+  }));
+}
 async function loadNews() {
-  try { NEWS = await api('/api/news'); renderNews(); }
+  try { NEWS = await api('news'); renderNews(); }
   catch { $('#homeNews').innerHTML = '<div class="empty">الأخبار مش متاحة دلوقتي.</div>'; }
   setTimeout(loadNews, 5 * 60e3);
 }
@@ -302,7 +332,7 @@ $('#sheet').addEventListener('close', () => { openMatch = null; });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') e.target.close(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMatches(); });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 paintNotif(); route(); loadMatches(); loadNews();
 }

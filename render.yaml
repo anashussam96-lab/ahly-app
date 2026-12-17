@@ -1,8 +1,0 @@
-services:
-  - type: web
-    name: ahly-eagle
-    runtime: node
-    plan: free
-    buildCommand: "echo no build"
-    startCommand: node server.js
-    healthCheckPath: /

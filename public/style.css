@@ -35,7 +35,7 @@ button{font:inherit;cursor:pointer}
 
 /* الهيرو: الماتش المباشر أو الجاي */
 .hero{background:radial-gradient(120% 140% at 50% 0%,var(--red) 0%,var(--red2) 70%,#4d0611 100%);color:#fff;padding:22px 0 30px;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;inset:auto -10% -60% auto;width:520px;height:520px;background:url(/eagle.svg) center/contain no-repeat;opacity:.07;pointer-events:none}
+.hero::after{content:"";position:absolute;inset:auto -10% -60% auto;width:520px;height:520px;background:url(eagle.svg) center/contain no-repeat;opacity:.07;pointer-events:none}
 .board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;text-align:center;padding:10px 0 4px;position:relative;z-index:1}
 .board .tm{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:clamp(15px,2.4vw,20px)}
 .board .tm img{width:clamp(64px,12vw,104px);height:clamp(64px,12vw,104px);object-fit:contain;background:#fff;border-radius:50%;padding:8px}
