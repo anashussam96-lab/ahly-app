@@ -168,3 +168,9 @@ dialog::backdrop{background:rgba(20,0,4,.6)}
 .art .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .art .open{display:block;text-align:center;background:var(--red);color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:14px;margin-top:18px}
 .art .note{background:var(--soft);border-radius:14px;padding:12px 14px;color:var(--mut);font-size:14px;margin-top:12px}
+
+/* إخفاء الشريطين مع السكرول */
+.top,.tabs{transition:transform .28s ease}
+body.hide-bars .top{transform:translateY(-100%)}
+body.hide-bars .tabs{transform:translateY(100%)}
+@media(display-mode:fullscreen),(display-mode:standalone){.top{padding-top:max(env(safe-area-inset-top),0px)}}

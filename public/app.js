@@ -396,6 +396,20 @@ $('#sheet').addEventListener('close', () => { openMatch = null; });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') e.target.close(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMatches(); });
 
+// الشريط العلوي والسفلي يختفوا مع السكرول لتحت ويرجعوا مع السكرول لفوق
+{
+  let lastY = scrollY, acc = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY, d = y - lastY;
+    lastY = y;
+    if (y < 80) { document.body.classList.remove('hide-bars'); acc = 0; return; }
+    acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;
+    if (acc > 24) document.body.classList.add('hide-bars');
+    else if (acc < -24) document.body.classList.remove('hide-bars');
+  }, { passive: true });
+  addEventListener('hashchange', () => document.body.classList.remove('hide-bars'));
+}
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 paintNotif(); route(); loadMatches(); loadNews(); loadTeam();
